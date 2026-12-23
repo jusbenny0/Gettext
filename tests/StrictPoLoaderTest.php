@@ -86,6 +86,75 @@ class StrictPoLoaderTest extends BasePoLoaderTestCase
         $this->assertEquals($translation->getPreviousPlural(), 'previous plural');
     }
 
+    public function testDisabledWithPreviousTranslationFromGnuGettext(): void
+    {
+        $po = '#, fuzzy
+        #~| msgctxt "previous ctx"
+        #~| msgid ""
+        #~| "previous "
+        #~| "original"
+        #~| msgid_plural "previous plural"
+        #~ msgctxt "ctx"
+        #~ msgid "original"
+        #~ msgid_plural "plural"
+        #~ msgstr[0] "translation"
+
+        #~| msgid "previous original 2"
+        #~ msgid "original 2"
+        #~ msgstr "translation 2"
+
+        msgid "original 3"
+        msgstr "translation 3"';
+        $translations = $this->createPoLoader()->loadString($po);
+        $this->assertCount(3, $translations);
+
+        $translation = $translations->find('ctx', 'original');
+        $this->assertNotNull($translation);
+        $this->assertTrue($translation->isDisabled());
+        $this->assertSame(['fuzzy'], $translation->getFlags()->toArray());
+        $this->assertSame('plural', $translation->getPlural());
+        $this->assertSame('translation', $translation->getTranslation());
+        $this->assertSame('previous ctx', $translation->getPreviousContext());
+        $this->assertSame('previous original', $translation->getPreviousOriginal());
+        $this->assertSame('previous plural', $translation->getPreviousPlural());
+
+        $translation = $translations->find(null, 'original 2');
+        $this->assertNotNull($translation);
+        $this->assertTrue($translation->isDisabled());
+        $this->assertSame('translation 2', $translation->getTranslation());
+        $this->assertNull($translation->getPreviousContext());
+        $this->assertSame('previous original 2', $translation->getPreviousOriginal());
+        $this->assertNull($translation->getPreviousPlural());
+
+        $translation = $translations->find(null, 'original 3');
+        $this->assertNotNull($translation);
+        $this->assertFalse($translation->isDisabled());
+        $this->assertNull($translation->getPreviousOriginal());
+    }
+
+    public function testDisabledPluralFollowedByDisabledTranslation(): void
+    {
+        $po = '#~ msgid "original"
+        #~ msgid_plural "plural"
+        #~ msgstr[0] "translation"
+        #~ msgstr[1] "plural translation"
+
+        #~ msgid "original 2"
+        #~ msgstr "translation 2"';
+        $translations = $this->createPoLoader()->loadString($po);
+        $this->assertCount(2, $translations);
+
+        $translation = $translations->find(null, 'original');
+        $this->assertNotNull($translation);
+        $this->assertTrue($translation->isDisabled());
+        $this->assertSame(['plural translation'], $translation->getPluralTranslations());
+
+        $translation = $translations->find(null, 'original 2');
+        $this->assertNotNull($translation);
+        $this->assertTrue($translation->isDisabled());
+        $this->assertSame('translation 2', $translation->getTranslation());
+    }
+
     public function badFormattedPoProvider(): array
     {
         return [
