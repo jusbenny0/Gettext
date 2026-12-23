@@ -6,6 +6,11 @@ and this project adheres to [Semantic Versioning](http://semver.org/).
 
 Previous releases are documented in [github releases](https://github.com/oscarotero/Gettext/releases)
 
+## [Unreleased]
+### Fixed
+- `StrictPoLoader` reads the previous strings of disabled (obsolete) translations written by GNU gettext as `#~|`.
+- `StrictPoLoader` reads a disabled translation that follows a disabled translation with plurals.
+
 ## [5.8.0] - 2026-12-21
 ### Added
 - Add `Merge::DISABLED_OURS` to keep a re-added string active [#319]
